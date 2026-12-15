@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DULCE PUNTO | Repostería Artesanal & Postres</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: {
+      display: ['Fredoka', 'sans-serif'],
+      sans: ['Plus Jakarta Sans', 'sans-serif']
+    } } } };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    html { scroll-behavior: smooth; }
+    body.no-scroll { overflow: hidden; }
+    :focus-visible { outline: 3px solid #E11D48; outline-offset: 3px; }
+
+    /* Cinta infinita */
+    .marquee-track { animation: marquee 32s linear infinite; }
+    .marquee:hover .marquee-track { animation-play-state: paused; }
+    @keyframes marquee { to { transform: translateX(-50%); } }
+
+    /* Botones con efecto de presión */
+    .press { transition: transform .1s, box-shadow .1s, background-color .15s; }
+    .press:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 #18181b !important; }
+
+    /* Chips de filtro */
+    .chip { background: #fff; color: #18181b; border: 3px solid #18181b; box-shadow: 3px 3px 0 #18181b; border-radius: 9999px;
+      font-size: .75rem; font-weight: 700; padding: .45rem 1rem; cursor: pointer; transition: all .15s; }
+    .chip:hover { background: #FCE7F3; }
+    .chip.active { background: #18181b; color: #fff; }
+
+    /* Animaciones */
+    @keyframes shake { 0%,100% { transform: rotate(0) scale(1); } 25% { transform: rotate(-2.5deg) scale(1.03); } 75% { transform: rotate(2.5deg) scale(1.03); } }
+    .shaking { animation: shake .18s infinite; }
+    @keyframes pop { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.1) rotate(3deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+    .pop { animation: pop .45s cubic-bezier(.2,.9,.3,1.3); }
+    @keyframes bump { 0%,100% { transform: scale(1); } 40% { transform: scale(1.4); } }
+    .bump { animation: bump .3s; }
+
+    /* Ranuras del box */
+    .slot { aspect-ratio: 1; border: 3px solid #18181b; border-radius: 1rem; position: relative; overflow: hidden; }
+    .slot.empty { border-style: dashed; background: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center;
+      font-family: 'Fredoka', sans-serif; font-size: 1.5rem; color: #a1a1aa; }
+    .slot.filled { cursor: pointer; background: #fff; padding: 0; box-shadow: 3px 3px 0 #18181b; }
+    .slot.filled img { width: 100%; height: 100%; object-fit: cover; }
+    .slot.filled .x { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: #18181b; color: #fff;
+      font-size: 12px; line-height: 20px; text-align: center; opacity: 0; transition: opacity .15s; }
+    .slot.filled:hover .x, .slot.filled:focus-visible .x { opacity: 1; }
+
+    /* Estados de paneles flotantes */
+    .overlay { opacity: 0; pointer-events: none; transition: opacity .3s; }
+    .overlay.open { opacity: 1; pointer-events: auto; }
+    .drawer { transform: translateX(100%); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+    .drawer.open { transform: none; }
+    .toast { transform: translateX(130%); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+    .toast.show { transform: none; }
+    .barra { transform: translate(-50%, 6rem); opacity: 0; pointer-events: none; transition: transform .3s, opacity .3s; }
+    .barra.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .marquee-track, .shaking, .pop, .bump { animation: none; }
+      .drawer, .toast, .barra, .overlay { transition: none; }
+    }
+  </style>
+</head>
+<body class="bg-[#FFFDF9] text-zinc-900 font-sans">
+
+  <!-- Cinta animada -->
+  <div class="marquee bg-[#E11D48] text-white border-b-4 border-zinc-900 overflow-hidden whitespace-nowrap" role="marquee" aria-label="Avisos de Dulce Punto">
+    <div id="marquee-track" class="marquee-track flex w-max"></div>
+  </div>
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-30 bg-[#FFFDF9]/90 backdrop-blur border-b-4 border-zinc-900">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <a href="#" class="font-display text-3xl font-bold tracking-tight">Dulce<span class="text-[#E11D48]">Punto</span></a>
+      <nav class="hidden md:flex gap-7 text-sm font-semibold">
+        <a href="#menu" class="hover:text-[#E11D48]">Menú del día</a>
+        <a href="#armador" class="hover:text-[#E11D48]">Arma tu box</a>
+        <a href="#eventos" class="hover:text-[#E11D48]">Mesas y eventos</a>
+        <a href="#entregas" class="hover:text-[#E11D48]">Entregas</a>
+      </nav>
+      <button onclick="abrirDrawer()"
+              class="press bg-[#E11D48] hover:bg-[#BE123C] text-white text-sm font-bold px-4 py-2 rounded-full border-[3px] border-zinc-900 shadow-[3px_3px_0px_#18181b] flex items-center gap-2">
+        <span>Mi pedido</span>
+        <span id="contador-pedido" class="bg-white text-[#E11D48] text-xs font-extrabold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="max-w-6xl mx-auto px-4 py-12 md:py-16">
+    <div class="grid lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-7">
+        <span class="inline-block bg-[#FCE7F3] border-[3px] border-zinc-900 rounded-full text-xs font-extrabold tracking-wider px-4 py-1.5 shadow-[3px_3px_0px_#18181b] mb-5">
+          HORNEADO FRESCO TODOS LOS DÍAS
+        </span>
+        <h1 class="font-display text-5xl md:text-7xl font-bold leading-[1.02] mb-5">
+          El antojo perfecto, directo a tu puerta.
+        </h1>
+        <p class="text-zinc-700 text-base md:text-lg mb-8 max-w-lg leading-relaxed">
+          Rebanadas individuales, cajas surtidas para regalar y pasteles completos hechos con ingredientes naturales. Arma tu caja aquí y envíala por WhatsApp.
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <a href="#armador" class="press bg-zinc-900 text-white font-bold px-7 py-3.5 rounded-full border-[3px] border-zinc-900 shadow-[4px_4px_0px_#E11D48] hover:bg-zinc-700">
+            Armar mi pedido
+          </a>
+          <a href="#eventos" class="press bg-white font-bold px-7 py-3.5 rounded-full border-[3px] border-zinc-900 shadow-[4px_4px_0px_#18181b] hover:bg-[#DCFCE7]">
+            Cotizar evento
+          </a>
+        </div>
+        <div class="mt-10 flex items-center gap-4">
+          <img src="https://images.pexels.com/photos/291528/pexels-photo-291528.jpeg?auto=compress&cs=tinysrgb&w=800"
+               onerror="this.onerror=null;this.src='https://placehold.co/600x750/FCE7F3/E11D48?text=Dulce+Punto'"
+               alt="Pastel artesanal de chocolate y frutos rojos"
+               class="w-24 h-28 object-cover rounded-2xl border-4 border-zinc-900 shadow-[4px_4px_0px_#18181b] -rotate-6" />
+          <div>
+            <p class="text-xs font-semibold text-zinc-500">Favorito de la semana</p>
+            <p class="font-display text-xl font-semibold">Cheesecake Vasca + Frutos</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Antojo aleatorio -->
+      <div class="lg:col-span-5">
+        <div class="bg-[#FCE7F3] border-4 border-zinc-900 rounded-3xl p-5 shadow-[6px_6px_0px_#18181b] lg:rotate-2">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display text-2xl font-bold">Antojo aleatorio</h2>
+            <span class="text-2xl" aria-hidden="true">🎲</span>
+          </div>
+          <p class="text-xs text-zinc-700 mt-0.5">¿No sabes qué pedir? Deja que la suerte elija por ti.</p>
+
+          <div id="antojo-visor" class="relative overflow-hidden rounded-2xl border-4 border-zinc-900 bg-white aspect-[4/3] mt-4">
+            <div id="antojo-idle" class="absolute inset-0 flex flex-col items-center justify-center bg-[#DCFCE7]">
+              <span class="font-display text-8xl font-bold text-[#E11D48] leading-none">?</span>
+              <span class="text-sm font-semibold mt-1">¿Qué se te antoja hoy?</span>
+            </div>
+            <img id="antojo-img" src="" alt="" class="hidden w-full h-full object-cover"
+                 onerror="this.onerror=null;this.src='https://placehold.co/600x450/FCE7F3/E11D48?text=Postre'" />
+          </div>
+
+          <div class="flex items-start justify-between gap-3 mt-4 min-h-[3rem]">
+            <p id="antojo-nombre" class="font-display text-xl font-semibold leading-tight">Presiona el botón</p>
+            <span id="antojo-precio" class="font-extrabold text-[#E11D48] whitespace-nowrap"></span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mt-3">
+            <button id="btn-antojo" onclick="antojoAleatorio()"
+                    class="press bg-zinc-900 text-white font-bold py-3 rounded-full border-[3px] border-zinc-900 shadow-[3px_3px_0px_#E11D48] text-sm disabled:opacity-60 disabled:cursor-not-allowed">
+              ¡Sorpréndeme!
+            </button>
+            <button id="btn-antojo-add" onclick="agregarAntojo()" disabled
+                    class="press bg-white font-bold py-3 rounded-full border-[3px] border-zinc-900 shadow-[3px_3px_0px_#18181b] text-sm hover:bg-[#DCFCE7] disabled:opacity-50 disabled:cursor-not-allowed">
+              + Agregar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Menú + armador de box -->
+  <section id="menu" class="max-w-6xl mx-auto px-4 py-12">
+    <div class="mb-8">
+      <h2 class="font-display text-4xl md:text-5xl font-bold">Menú disponible</h2>
+      <p class="text-zinc-600 text-sm mt-2">Cada postre que agregas llena una ranura de tu box. Con 4 o más piezas, 10% de descuento.</p>
+      <div class="flex flex-wrap gap-2.5 mt-5" id="filtros">
+        <button class="chip active" onclick="filtrarMenu('todos', this)">Todos</button>
+        <button class="chip" onclick="filtrarMenu('rebanadas', this)">Rebanadas</button>
+        <button class="chip" onclick="filtrarMenu('cajas', this)">Cajas y galletas</button>
+        <button class="chip" onclick="filtrarMenu('enteros', this)">Pasteles enteros</button>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-12 gap-8 items-start">
+      <!-- Armador -->
+      <aside id="armador" class="order-1 lg:order-2 lg:col-span-4 lg:sticky lg:top-24 bg-[#DCFCE7] border-4 border-zinc-900 rounded-3xl p-5 shadow-[6px_6px_0px_#18181b]">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-display text-2xl font-bold">Arma tu box</h3>
+          <div class="flex gap-1.5" role="group" aria-label="Tamaño de la box">
+            <button id="size-4" onclick="cambiarTamBox(4)" aria-pressed="true" class="chip active" style="padding:.3rem .8rem">4</button>
+            <button id="size-6" onclick="cambiarTamBox(6)" aria-pressed="false" class="chip" style="padding:.3rem .8rem">6</button>
+          </div>
+        </div>
+        <p class="text-xs text-zinc-700 mt-1">Toca una ranura llena para quitar esa pieza.</p>
+
+        <div id="slots" class="grid gap-2.5 mt-4"></div>
+
+        <div class="mt-5">
+          <div class="relative h-5 border-[3px] border-zinc-900 rounded-full bg-white overflow-hidden">
+            <div id="barra" class="h-full bg-[#E11D48] transition-all duration-500 ease-out" style="width:0%"></div>
+            <div id="tick" class="absolute top-0 bottom-0 w-[3px] bg-zinc-900 hidden"></div>
+          </div>
+          <div class="flex justify-between text-[11px] font-bold mt-1.5">
+            <span id="progreso-txt">0 de 4 piezas</span>
+            <span id="descuento-chip" class="bg-white border-2 border-zinc-900 rounded-full px-2 py-0.5">10% OFF</span>
+          </div>
+        </div>
+
+        <p id="armador-msg" class="text-sm font-semibold mt-3"></p>
+
+        <div class="flex items-center justify-between mt-4 pt-4 border-t-[3px] border-dashed border-zinc-900/30">
+          <div>
+            <p class="text-[11px] font-semibold text-zinc-600">Total estimado</p>
+            <p id="armador-total" class="font-display text-2xl font-bold">$0</p>
+          </div>
+          <button onclick="abrirDrawer()" class="press bg-zinc-900 text-white text-sm font-bold px-5 py-2.5 rounded-full border-[3px] border-zinc-900 shadow-[3px_3px_0px_#E11D48]">
+            Ver pedido
+          </button>
+        </div>
+      </aside>
+
+      <!-- Tarjetas -->
+      <div id="grid-postres" class="order-2 lg:order-1 lg:col-span-8 grid sm:grid-cols-2 gap-6"></div>
+    </div>
+  </section>
+
+  <!-- Eventos / Entregas -->
+  <section id="eventos" class="max-w-6xl mx-auto px-4 py-14">
+    <div class="bg-[#FCE7F3] border-4 border-zinc-900 rounded-3xl p-8 md:p-12 grid md:grid-cols-2 gap-8 items-center shadow-[6px_6px_0px_#18181b]">
+      <div>
+        <span class="inline-block bg-white border-[3px] border-zinc-900 rounded-full text-xs font-extrabold px-3 py-1">PEDIDOS ESPECIALES</span>
+        <h3 class="font-display text-4xl font-bold mt-3 mb-3">¿Tienes un cumpleaños o reunión?</h3>
+        <p class="text-sm text-zinc-700 leading-relaxed mb-6">
+          Preparamos cajas personalizadas para regalo, charolas de mini postres para reuniones y pasteles decorados sobre pedido.
+        </p>
+        <a href="https://wa.me/524270000000?text=Hola,%20me%20gustar%C3%ADa%20cotizar%20un%20pastel%20o%20mesa%20de%20postres%20para%20un%20evento" target="_blank" rel="noopener"
+           class="press inline-block bg-zinc-900 text-white text-sm font-bold px-6 py-3 rounded-full border-[3px] border-zinc-900 shadow-[4px_4px_0px_#E11D48]">
+          Cotizar pedido especial
+        </a>
+      </div>
+      <div id="entregas" class="bg-[#DCFCE7] border-[3px] border-zinc-900 rounded-2xl p-6 space-y-4 shadow-[4px_4px_0px_#18181b] md:-rotate-1">
+        <div>
+          <h4 class="font-bold text-sm">Puntos de entrega sin costo</h4>
+          <p class="text-xs text-zinc-700 mt-0.5">Zona Centro, Plaza Galerías y puntos céntricos acordados por WhatsApp.</p>
+        </div>
+        <div class="border-t-[3px] border-dashed border-zinc-900/30 pt-3">
+          <h4 class="font-bold text-sm">Envío a domicilio</h4>
+          <p class="text-xs text-zinc-700 mt-0.5">Entrega en moto/reparto local desde $35 MXN según colonia.</p>
+        </div>
+        <div class="border-t-[3px] border-dashed border-zinc-900/30 pt-3">
+          <h4 class="font-bold text-sm">Formas de pago</h4>
+          <p class="text-xs text-zinc-700 mt-0.5">Efectivo contra entrega o transferencia SPEI.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="text-center text-xs text-zinc-500 py-8 pb-28 border-t-4 border-zinc-900">
+    Dulce Punto Repostería • Menú digital interactivo con pedido directo a WhatsApp
+  </footer>
+
+  <!-- Barra inferior del pedido -->
+  <div id="barra-pedido" class="barra fixed bottom-4 left-1/2 z-30 bg-zinc-900 text-white border-[3px] border-zinc-900 rounded-full pl-5 pr-2 py-2 flex items-center gap-4 shadow-[4px_4px_0px_#E11D48]">
+    <span class="text-sm font-bold"><span id="barra-piezas">0</span> piezas • <span id="barra-total">$0</span></span>
+    <button onclick="abrirDrawer()" class="press bg-[#E11D48] text-white text-sm font-bold px-4 py-2 rounded-full">Ver pedido</button>
+  </div>
+
+  <!-- Aviso flotante -->
+  <div id="toast" role="status" aria-live="polite"
+       class="toast fixed top-24 right-4 z-[60] max-w-[300px] bg-[#DCFCE7] border-[3px] border-zinc-900 rounded-2xl p-2.5 pr-4 shadow-[4px_4px_0px_#18181b] flex items-center gap-3">
+    <img id="toast-img" src="" alt="" class="w-11 h-11 rounded-xl object-cover border-2 border-zinc-900" />
+    <div>
+      <p class="text-[11px] font-extrabold text-[#E11D48]">¡Agregado!</p>
+      <p id="toast-txt" class="text-sm font-bold leading-tight"></p>
+    </div>
+  </div>
+
+  <!-- Panel lateral del pedido -->
+  <div id="overlay" class="overlay fixed inset-0 z-40 bg-black/50" onclick="cerrarDrawer()"></div>
+  <aside id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-titulo" aria-hidden="true"
+         class="drawer fixed top-0 right-0 z-50 h-full w-full max-w-md bg-[#FFFDF9] border-l-4 border-zinc-900 flex flex-col">
+    <div class="flex items-center justify-between px-5 py-4 border-b-4 border-zinc-900 bg-[#FCE7F3]">
+      <h2 id="drawer-titulo" class="font-display text-2xl font-bold">Tu pedido <span id="drawer-count" class="text-sm text-zinc-600 font-semibold"></span></h2>
+      <button id="drawer-cerrar" onclick="cerrarDrawer()" aria-label="Cerrar pedido"
+              class="press w-9 h-9 bg-white border-[3px] border-zinc-900 rounded-full font-bold text-lg leading-none shadow-[2px_2px_0px_#18181b]">&times;</button>
+    </div>
+
+    <div id="drawer-aviso" class="px-5 py-2.5 text-xs font-bold bg-[#DCFCE7] border-b-[3px] border-zinc-900"></div>
+    <div id="lista-pedido" class="flex-1 overflow-y-auto px-5 py-4 space-y-3"></div>
+
+    <div class="border-t-4 border-zinc-900 bg-white px-5 py-4 space-y-2">
+      <p id="nota-enteros" class="hidden text-[11px] text-zinc-600">Los pasteles completos requieren 24 hrs de anticipación.</p>
+      <div class="flex justify-between text-sm"><span>Subtotal</span><span id="d-subtotal" class="font-semibold">$0</span></div>
+      <div id="d-desc-fila" class="hidden flex justify-between text-sm text-[#E11D48] font-bold"><span>Descuento 10%</span><span id="d-desc">-$0</span></div>
+      <div class="flex justify-between items-end pt-1">
+        <span class="font-bold">Total estimado</span>
+        <span id="d-total" class="font-display text-3xl font-bold text-[#E11D48]">$0 MXN</span>
+      </div>
+      <button id="btn-enviar" onclick="enviarPedidoWhatsApp()"
+              class="press w-full bg-[#25D366] hover:bg-[#20BD5A] text-zinc-900 font-extrabold py-3.5 rounded-full border-[3px] border-zinc-900 shadow-[4px_4px_0px_#18181b] disabled:opacity-50 disabled:cursor-not-allowed">
+        Enviar pedido por WhatsApp
+      </button>
+      <button id="btn-vaciar" onclick="vaciarPedido()" class="w-full text-xs text-zinc-500 hover:text-[#E11D48] font-semibold">Vaciar pedido</button>
+    </div>
+  </aside>
+
+  <script>
+    const WHATSAPP_NEGOCIO = "524270000000";
+    const DESCUENTO_MIN_PIEZAS = 4;   // piezas necesarias para el descuento
+    const DESCUENTO_PCT = 10;         // porcentaje de descuento
+
+    const MENSAJES_CINTA = [
+      "HORNEADO HOY",
+      "ENTREGAS EN SAN JUAN DEL RÍO",
+      "ARMA TU CAJA PERSONALIZADA",
+      "10% OFF AL LLEVAR 4 PIEZAS",
+      "PASTELES COMPLETOS CON 24 HRS DE ANTICIPACIÓN"
+    ];
+
+    const menuPostres = [
+      { id: 1, nombre: "Rebanada Cheesecake Vasca", categoria: "rebanadas", precio: 85,
+        desc: "Cremoso por dentro, dorado por fuera, con mermelada casera de frutos rojos.",
+        img: "https://images.pexels.com/photos/1126359/pexels-photo-1126359.jpeg?auto=compress&cs=tinysrgb&w=700" },
+      { id: 2, nombre: "Caja 6 Galletas Estilo NY", categoria: "cajas", precio: 240,
+        desc: "Crujientes por fuera y suaves por dentro: chocochips, red velvet y avellana.",
+        img: "https://images.pexels.com/photos/230325/pexels-photo-230325.jpeg?auto=compress&cs=tinysrgb&w=700" },
+      { id: 3, nombre: "Pastel Tres Leches Chocolate", categoria: "enteros", precio: 460,
+        desc: "Rinde 10 a 12 porciones. Bizcocho húmedo con ganache semiamargo.",
+        img: "https://images.pexels.com/photos/291528/pexels-photo-291528.jpeg?auto=compress&cs=tinysrgb&w=700" },
+      { id: 4, nombre: "Rebanada Mostachón de Fresa", categoria: "rebanadas", precio: 80,
+        desc: "Base crujiente de nuez y galleta con crema batida y fresas frescas.",
+        img: "https://images.pexels.com/photos/2144112/pexels-photo-2144112.jpeg?auto=compress&cs=tinysrgb&w=700" },
+      { id: 5, nombre: "Box 4 Brownies Fudge", categoria: "cajas", precio: 180,
+        desc: "Brownies intensos de cacao con nuez tostada y toque de sal de mar.",
+        img: "https://images.pexels.com/photos/45202/brownie-dessert-cake-sweet-45202.jpeg?auto=compress&cs=tinysrgb&w=700" },
+      { id: 6, nombre: "Pay de Limón y Merengue", categoria: "enteros", precio: 380,
+        desc: "Base de galleta artesanal, crema cítrica natural y merengue flameado.",
+        img: "https://images.pexels.com/photos/2693447/pexels-photo-2693447.jpeg?auto=compress&cs=tinysrgb&w=700" }
+    ];
+    const ETIQUETAS = { rebanadas: "Rebanada", cajas: "Caja", enteros: "Pastel entero" };
+    const FONDOS = ["bg-[#FCE7F3]", "bg-[#DCFCE7]", "bg-white"];
+    const IMG_ERR = "this.onerror=null;this.src='https://placehold.co/600x450/FCE7F3/E11D48?text=Postre'";
+
+    let carrito = [];          // [{ id, cantidad }]
+    let tamBox = 4;
+    let conteoPrevio = 0;
+    let toastTimer = null;
+    let girando = false;
+    let antojoActual = null;
+
+    const $ = id => document.getElementById(id);
+    const fmt = n => "$" + n.toLocaleString("es-MX");
+    const prod = id => menuPostres.find(p => p.id === id);
+    const piezas = () => carrito.reduce((s, i) => s + i.cantidad, 0);
+    const subtotal = () => carrito.reduce((s, i) => s + prod(i.id).precio * i.cantidad, 0);
+    const descuento = () => piezas() >= DESCUENTO_MIN_PIEZAS ? Math.round(subtotal() * DESCUENTO_PCT / 100) : 0;
+    const total = () => subtotal() - descuento();
+    const unidades = () => carrito.flatMap(i => Array(i.cantidad).fill(i.id));
+
+    /* ---------- Cinta ---------- */
+    (function () {
+      const grupo = `<div class="flex shrink-0 items-center gap-8 py-2 pr-8 font-display font-semibold text-sm tracking-wider">` +
+        MENSAJES_CINTA.map(m => `<span>${m}</span><span aria-hidden="true">✦</span>`).join("") + `</div>`;
+      $("marquee-track").innerHTML = grupo.repeat(4);
+    })();
+
+    /* ---------- Menú ---------- */
+    function renderMenu(items) {
+      $("grid-postres").innerHTML = items.map((p, i) => `
+        <article class="group ${FONDOS[i % 3]} border-4 border-zinc-900 rounded-3xl overflow-hidden shadow-[4px_4px_0px_#18181b] hover:shadow-[8px_8px_0px_#18181b] hover:-translate-y-1 ${i % 2 ? "hover:rotate-1" : "hover:-rotate-1"} hover:scale-[1.02] transition-all duration-200 flex flex-col">
+          <div class="relative overflow-hidden border-b-4 border-zinc-900">
+            <img src="${p.img}" onerror="${IMG_ERR}" alt="${p.nombre}" class="w-full h-44 object-cover group-hover:scale-110 transition-transform duration-500" />
+            <span class="absolute top-3 left-3 bg-white border-2 border-zinc-900 rounded-full text-[11px] font-bold px-2.5 py-0.5">${ETIQUETAS[p.categoria]}</span>
+            <span id="badge-${p.id}" class="hidden absolute top-3 right-3 bg-[#E11D48] text-white border-2 border-zinc-900 rounded-full text-[11px] font-extrabold px-2.5 py-0.5"></span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-start gap-2">
+                <h3 class="font-display text-xl font-semibold leading-tight">${p.nombre}</h3>
+                <span class="font-extrabold text-[#E11D48] whitespace-nowrap">${fmt(p.precio)}</span>
+              </div>
+              <p class="text-xs text-zinc-700 mt-1.5 leading-relaxed">${p.desc}</p>
+            </div>
+            <button onclick="agregar(${p.id})"
+                    class="press mt-4 w-full bg-white hover:bg-[#E11D48] hover:text-white font-bold py-2.5 rounded-full text-sm border-[3px] border-zinc-900 shadow-[3px_3px_0px_#18181b]">
+              + Agregar
+            </button>
+          </div>
+        </article>`).join("");
+      actualizarBadges();
+    }
+
+    function filtrarMenu(cat, btn) {
+      document.querySelectorAll("#filtros .chip").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderMenu(cat === "todos" ? menuPostres : menuPostres.filter(p => p.categoria === cat));
+    }
+
+    function actualizarBadges() {
+      menuPostres.forEach(p => {
+        const el = $("badge-" + p.id);
+        if (!el) return;
+        const it = carrito.find(c => c.id === p.id);
+        el.classList.toggle("hidden", !it);
+        if (it) el.textContent = "×" + it.cantidad;
+      });
+    }
+
+    /* ---------- Pedido ---------- */
+    function agregar(id) {
+      const it = carrito.find(c => c.id === id);
+      if (it) it.cantidad++; else carrito.push({ id, cantidad: 1 });
+      const p = prod(id);
+      mostrarToast(p);
+      renderTodo();
+      const c = $("contador-pedido");
+      c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump");
+    }
+
+    function cambiarCantidad(id, delta) {
+      const it = carrito.find(c => c.id === id);
+      if (!it) return;
+      it.cantidad += delta;
+      if (it.cantidad <= 0) carrito = carrito.filter(c => c !== it);
+      renderTodo();
+    }
+
+    function vaciarPedido() { carrito = []; renderTodo(); }
+
+    function renderTodo() {
+      const n = piezas();
+      $("contador-pedido").textContent = n;
+      $("barra-piezas").textContent = n;
+      $("barra-total").textContent = fmt(total());
+      $("barra-pedido").classList.toggle("show", n > 0 && !$("drawer").classList.contains("open"));
+      actualizarBadges();
+      renderArmador();
+      renderDrawer();
+    }
+
+    /* ---------- Armador de box ---------- */
+    function cambiarTamBox(n) {
+      tamBox = n;
+      conteoPrevio = piezas();
+      [4, 6].forEach(s => {
+        const b = $("size-" + s);
+        b.classList.toggle("active", s === n);
+        b.setAttribute("aria-pressed", s === n);
+      });
+      renderArmador();
+    }
+
+    function renderArmador() {
+      const n = piezas();
+      const unid = unidades();
+      const grid = $("slots");
+      grid.className = "grid gap-2.5 mt-4 " + (tamBox === 4 ? "grid-cols-4" : "grid-cols-3");
+
+      let html = "";
+      for (let i = 0; i < tamBox; i++) {
+        if (i < unid.length) {
+          const p = prod(unid[i]);
+          const nueva = i >= conteoPrevio ? " pop" : "";
+          html += `<button type="button" class="slot filled${nueva}" onclick="cambiarCantidad(${p.id}, -1)" aria-label="Quitar ${p.nombre}">
+                     <img src="${p.img}" onerror="${IMG_ERR}" alt="${p.nombre}" /><span class="x" aria-hidden="true">×</span></button>`;
+        } else {
+          html += `<div class="slot empty" aria-label="Ranura vacía ${i + 1}">${i + 1}</div>`;
+        }
+      }
+      grid.innerHTML = html;
+      conteoPrevio = n;
+
+      const llenas = Math.min(n, tamBox);
+      $("barra").style.width = (llenas / tamBox * 100) + "%";
+      const extra = n > tamBox ? ` (+${n - tamBox} extra)` : "";
+      $("progreso-txt").textContent = `${llenas} de ${tamBox} piezas${extra}`;
+
+      const tick = $("tick");
+      if (DESCUENTO_MIN_PIEZAS < tamBox) {
+        tick.classList.remove("hidden");
+        tick.style.left = `calc(${DESCUENTO_MIN_PIEZAS / tamBox * 100}% - 1.5px)`;
+      } else tick.classList.add("hidden");
+
+      const chip = $("descuento-chip");
+      const desbloqueado = n >= DESCUENTO_MIN_PIEZAS;
+      chip.textContent = desbloqueado ? `${DESCUENTO_PCT}% OFF ✓` : `${DESCUENTO_PCT}% OFF`;
+      chip.className = "border-2 border-zinc-900 rounded-full px-2 py-0.5 " + (desbloqueado ? "bg-[#E11D48] text-white" : "bg-white");
+
+      let msg;
+      if (n === 0) msg = `Agrega ${DESCUENTO_MIN_PIEZAS} piezas para desbloquear ${DESCUENTO_PCT}% de descuento.`;
+      else if (!desbloqueado) msg = `Agrega ${DESCUENTO_MIN_PIEZAS - n} más y desbloquea ${DESCUENTO_PCT}% de descuento.`;
+      else if (n < tamBox) msg = `¡${DESCUENTO_PCT}% de descuento desbloqueado! Te faltan ${tamBox - n} para llenar tu box.`;
+      else msg = `¡Box completa con ${DESCUENTO_PCT}% de descuento!`;
+      $("armador-msg").textContent = msg;
+      $("armador-total").textContent = fmt(total());
+    }
+
+    /* ---------- Panel lateral ---------- */
+    function renderDrawer() {
+      const n = piezas();
+      const lista = $("lista-pedido");
+      $("drawer-count").textContent = n ? `(${n} ${n === 1 ? "pieza" : "piezas"})` : "";
+      $("btn-enviar").disabled = n === 0;
+      $("btn-vaciar").classList.toggle("hidden", n === 0);
+
+      const aviso = $("drawer-aviso");
+      if (n >= DESCUENTO_MIN_PIEZAS) aviso.textContent = `¡${DESCUENTO_PCT}% de descuento aplicado a tu pedido!`;
+      else aviso.textContent = `Te faltan ${DESCUENTO_MIN_PIEZAS - n} ${DESCUENTO_MIN_PIEZAS - n === 1 ? "pieza" : "piezas"} para ${DESCUENTO_PCT}% de descuento.`;
+
+      if (n === 0) {
+        lista.innerHTML = `
+          <div class="text-center py-14 text-zinc-600">
+            <p class="font-display text-2xl font-semibold text-zinc-900">Tu pedido está vacío</p>
+            <p class="text-sm mt-1">Agrega postres desde el menú o prueba el antojo aleatorio.</p>
+            <button onclick="cerrarDrawer(); location.hash='#menu'" class="press mt-5 bg-zinc-900 text-white text-sm font-bold px-5 py-2.5 rounded-full border-[3px] border-zinc-900 shadow-[3px_3px_0px_#E11D48]">Ver menú</button>
+          </div>`;
+      } else {
+        lista.innerHTML = carrito.map(i => {
+          const p = prod(i.id);
+          return `
+            <div class="flex gap-3 bg-white border-[3px] border-zinc-900 rounded-2xl p-2.5 shadow-[3px_3px_0px_#18181b]">
+              <img src="${p.img}" onerror="${IMG_ERR}" alt="${p.nombre}" class="w-16 h-16 rounded-xl object-cover border-2 border-zinc-900 flex-none" />
+              <div class="flex-1 min-w-0">
+                <p class="font-bold text-sm leading-tight">${p.nombre}</p>
+                <p class="text-xs text-zinc-500">${fmt(p.precio)} c/u</p>
+                <div class="flex items-center justify-between mt-2">
+                  <div class="flex items-center border-[3px] border-zinc-900 rounded-full overflow-hidden">
+                    <button onclick="cambiarCantidad(${p.id}, -1)" aria-label="Quitar una pieza" class="w-8 h-7 font-bold hover:bg-[#FCE7F3]">−</button>
+                    <span class="w-8 text-center text-sm font-extrabold">${i.cantidad}</span>
+                    <button onclick="cambiarCantidad(${p.id}, 1)" aria-label="Agregar una pieza" class="w-8 h-7 font-bold hover:bg-[#DCFCE7]">+</button>
+                  </div>
+                  <span class="font-extrabold text-sm">${fmt(p.precio * i.cantidad)}</span>
+                </div>
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      const d = descuento();
+      $("d-subtotal").textContent = fmt(subtotal());
+      $("d-desc-fila").classList.toggle("hidden", d === 0);
+      $("d-desc").textContent = "-" + fmt(d);
+      $("d-total").textContent = fmt(total()) + " MXN";
+      $("nota-enteros").classList.toggle("hidden", !carrito.some(i => prod(i.id).categoria === "enteros"));
+    }
+
+    function abrirDrawer() {
+      $("drawer").classList.add("open");
+      $("drawer").setAttribute("aria-hidden", "false");
+      $("overlay").classList.add("open");
+      $("barra-pedido").classList.remove("show");
+      document.body.classList.add("no-scroll");
+      $("drawer-cerrar").focus();
+    }
+
+    function cerrarDrawer() {
+      $("drawer").classList.remove("open");
+      $("drawer").setAttribute("aria-hidden", "true");
+      $("overlay").classList.remove("open");
+      document.body.classList.remove("no-scroll");
+      $("barra-pedido").classList.toggle("show", piezas() > 0);
+    }
+
+    document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarDrawer(); });
+
+    /* ---------- Aviso flotante ---------- */
+    function mostrarToast(p) {
+      $("toast-img").src = p.img;
+      $("toast-img").alt = p.nombre;
+      $("toast-txt").textContent = p.nombre;
+      const t = $("toast");
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    /* ---------- Antojo aleatorio ---------- */
+    function antojoAleatorio() {
+      if (girando) return;
+      girando = true;
+      const btn = $("btn-antojo"), add = $("btn-antojo-add"), visor = $("antojo-visor"), img = $("antojo-img");
+      btn.disabled = true; add.disabled = true; btn.textContent = "Girando...";
+      $("antojo-idle").classList.add("hidden");
+      img.classList.remove("hidden");
+      visor.classList.remove("pop");
+      visor.classList.add("shaking");
+
+      const pasos = 14;
+      let n = 0, ultimo = antojoActual;
+      const elegir = evitar => {
+        let p;
+        do { p = menuPostres[Math.floor(Math.random() * menuPostres.length)]; } while (p === evitar && menuPostres.length > 1);
+        return p;
+      };
+      const paso = () => {
+        n++;
+        const p = elegir(n < pasos ? ultimo : antojoActual);
+        ultimo = p;
+        img.src = p.img; img.alt = p.nombre;
+        $("antojo-nombre").textContent = p.nombre;
+        $("antojo-precio").textContent = fmt(p.precio);
+        if (n < pasos) {
+          setTimeout(paso, 70 + n * 18);
+        } else {
+          antojoActual = p;
+          visor.classList.remove("shaking");
+          void visor.offsetWidth;
+          visor.classList.add("pop");
+          girando = false;
+          btn.disabled = false; btn.textContent = "Otro antojo";
+          add.disabled = false;
+        }
+      };
+      paso();
+    }
+
+    function agregarAntojo() { if (antojoActual) agregar(antojoActual.id); }
+
+    /* ---------- WhatsApp ---------- */
+    function enviarPedidoWhatsApp() {
+      if (carrito.length === 0) return;
+      const lineas = carrito.map(i => {
+        const p = prod(i.id);
+        return `• ${i.cantidad}x ${p.nombre} (${fmt(p.precio * i.cantidad)})`;
+      }).join("\n");
+
+      let resumen = `*Subtotal:* ${fmt(subtotal())} MXN\n`;
+      if (descuento() > 0) resumen += `*Descuento ${DESCUENTO_PCT}%:* -${fmt(descuento())} MXN\n`;
+      resumen += `*Total estimado:* ${fmt(total())} MXN`;
+
+      const mensaje = `Hola *Dulce Punto*, me gustaría hacer el siguiente pedido:\n\n${lineas}\n\n${resumen}\n¿Para cuándo lo tendrían listo?`;
+      window.open(`https://wa.me/${WHATSAPP_NEGOCIO}?text=${encodeURIComponent(mensaje)}`, "_blank");
+    }
+
+    renderMenu(menuPostres);
+    renderTodo();
+  </script>
+</body>
+</html>
